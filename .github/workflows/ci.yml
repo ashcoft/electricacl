@@ -6,6 +6,10 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+  id-token: write
+
 jobs:
   backend:
     name: Rust tests
@@ -14,7 +18,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
@@ -24,9 +31,17 @@ jobs:
       - name: Clippy
         working-directory: backend
         run: cargo clippy --all-targets -- -D warnings
-      - name: Test
+      - name: Test with coverage
         working-directory: backend
-        run: cargo test --all-targets
+        run: cargo llvm-cov --all-targets --lcov --output-path lcov.info
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+        with:
+          use_oidc: true
+          files: ./backend/lcov.info
+          flags: backend
+          fail_ci_if_error: false
 
   frontend:
     name: Frontend build

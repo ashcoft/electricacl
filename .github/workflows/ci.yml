@@ -24,9 +24,23 @@ jobs:
       - name: Clippy
         working-directory: backend
         run: cargo clippy --all-targets -- -D warnings
-      - name: Test
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      - name: Test with coverage
         working-directory: backend
-        run: cargo test --all-targets
+        run: |
+          rustup component add llvm-tools-preview
+          cargo llvm-cov --all-targets --lcov --output-path lcov.info
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@v5
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          files: backend/lcov.info
+          fail_ci_if_error: false
 
   frontend:
     name: Frontend build

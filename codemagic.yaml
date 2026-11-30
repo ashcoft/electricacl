@@ -1,6 +1,6 @@
 workflows:
   test:
-    name: Rust tests
+    name: Test
     instance_type: mac_mini_m2
     max_build_duration: 60
     triggering:
@@ -10,15 +10,16 @@ workflows:
       branch_patterns:
         - pattern: main
           include: true
-          source: true
+          source: false
       cancel_previous_builds: true
     cache:
       cache_paths:
-        - ~/.cargo
+        - $HOME/.cargo
         - $CM_BUILD_DIR/backend/target
     scripts:
       - name: Install Rust and run tests
         script: |
+          set -e
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable --component clippy rustfmt
           . "$HOME/.cargo/env"
           cd backend

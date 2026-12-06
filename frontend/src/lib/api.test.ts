@@ -30,11 +30,11 @@ describe('api client', () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ id: 'item-1' }))
     vi.stubGlobal('fetch', fetchMock)
 
-    await api.createItem({ name: 'Pump' })
+    await api.createItem({ tag: 'P-101' })
 
     expect(fetchMock).toHaveBeenCalledWith(
       '/api/load-items',
-      expect.objectContaining({ method: 'POST', body: JSON.stringify({ name: 'Pump' }) }),
+      expect.objectContaining({ method: 'POST', body: JSON.stringify({ tag: 'P-101' }) }),
     )
   })
 

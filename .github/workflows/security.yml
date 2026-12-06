@@ -20,12 +20,13 @@ jobs:
   rust-advisories:
     name: Rust advisories
     # Not on pull requests: an advisory in a transitive crate should not block an
-    # unrelated change. New dependencies are covered by dependency review below.
+    # unrelated change. New dependencies are covered once the dependency graph is
+    # enabled (see docs/CI_RECOMMENDATIONS.md).
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: taiki-e/install-action@v2
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2
         with:
           tool: cargo-audit
       - name: cargo audit
@@ -36,8 +37,8 @@ jobs:
     name: npm advisories
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
@@ -45,14 +46,3 @@ jobs:
       - name: npm audit (production dependencies)
         working-directory: frontend
         run: npm audit --omit=dev --audit-level=high
-
-  dependency-review:
-    name: Dependency review
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4

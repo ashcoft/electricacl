@@ -20,7 +20,7 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
   - `cargo audit` on `main`, weekly and on demand (not on pull requests, so a transitive
     advisory cannot block unrelated work).
   - `npm audit --omit=dev --audit-level=high` for the frontend production dependencies.
-  - `actions/dependency-review-action` on pull requests.
+  - Actions are pinned to full commit SHAs, the pattern the other workflows should follow.
 - `frontend/src/lib/api.test.ts` — covers the API client contract: JSON parsing, write
   method/body, 204 handling, error-message extraction, and the 401 handler.
 
@@ -49,9 +49,26 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
    A PR that edits `Cargo.toml` without `Cargo.lock` currently passes locally and fails
    later. Use `cargo test --locked`, `cargo clippy --locked --all-targets -- -D warnings`.
 
+4. **Enable the dependency graph, then dependency review.** The graph is currently off for
+   this repository, so `actions/dependency-review-action` fails with "Dependency review is
+   not supported on this repository". Turn it on under **Settings → Security analysis**
+   and add the job back:
+
+   ```yaml
+   dependency-review:
+     if: github.event_name == 'pull_request'
+     runs-on: ubuntu-latest
+     permissions:
+       contents: read
+       pull-requests: write
+     steps:
+       - uses: actions/checkout@<sha> # v4
+       - uses: actions/dependency-review-action@<sha> # v4
+   ```
+
 ### P1 — worth the setup
 
-4. **Frontend lint and format.** There is no ESLint/Prettier today, so style drift is only
+1. **Frontend lint and format.** There is no ESLint/Prettier today, so style drift is only
    caught by review. Keep it dependency-light: `eslint`, `eslint-plugin-vue`,
    `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`, `prettier`.
 
@@ -70,7 +87,7 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
 
    Add `lint` and `format:check` scripts and run them in the frontend job.
 
-5. **commitlint + PR title check.** Releases are derived from Conventional Commits; a
+2. **commitlint + PR title check.** Releases are derived from Conventional Commits; a
    malformed commit silently produces no release. Lint the commits a PR adds, not the
    whole history.
 
@@ -78,7 +95,7 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
    - uses: wagoid/commitlint-github-action@v6
    ```
 
-6. **cargo-deny.** Advisories are covered by `cargo audit`, but licences, duplicate
+3. **cargo-deny.** Advisories are covered by `cargo audit`, but licences, duplicate
    versions and unexpected registries are not. A minimal `deny.toml`:
 
    ```toml
@@ -89,7 +106,7 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
    version = 2
    ```
 
-7. **Coverage thresholds.** Codecov is uploaded but not enforced. A `codecov.yml` with
+4. **Coverage thresholds.** Codecov is uploaded but not enforced. A `codecov.yml` with
    project/patch targets stops coverage sliding:
 
    ```yaml
@@ -99,25 +116,26 @@ change adds, and what is worth adding next. Priorities are suggestions, not bloc
        patch: { default: { target: 80% } }
    ```
 
-8. **MSRV.** `Cargo.toml` has no `rust-version`. Declare one and add a job that builds
+5. **MSRV.** `Cargo.toml` has no `rust-version`. Declare one and add a job that builds
    with it; otherwise a dependency update can silently raise the minimum toolchain.
 
 ### P2 — useful, more moving parts
 
-9. **CodeQL for JS/TS.** CodeQL does not analyse Rust; the Rust side is covered by clippy
+1. **CodeQL for JS/TS.** CodeQL does not analyse Rust; the Rust side is covered by clippy
    plus `cargo audit`. A JS/TS scan adds taint analysis for the Vue client and `tools/`.
 
-10. **Container checks on pull requests.** `docker.yml` only builds on `main`/tags, so a
+2. **Container checks on pull requests.** `docker.yml` only builds on `main`/tags, so a
     broken `Dockerfile` is found after merge. A no-push build on PRs (with the same
     `type=gha` cache) fixes that; pair it with Trivy for image CVEs.
 
-11. **SBOM and provenance on release.** `docker/build-push-action` supports
+3. **SBOM and provenance on release.** `docker/build-push-action` supports
     `sbom: true` and `provenance: mode=max`; publishing them with the image makes the
     artefact verifiable.
 
-12. **Pin actions to commit SHAs** and set least-privilege `permissions` per job. The
-    workflows currently use major tags (`@v4`); Renovate already updates them, so pinning
-    costs nothing extra.
+4. **Pin the remaining actions to commit SHAs** and set least-privilege `permissions`
+    per job. `security.yml` already does; `ci.yml`, `docker.yml` and `release.yml` still
+    use major tags (`@v4`). Renovate updates pinned actions too, so there is no
+    maintenance cost.
 
 ## Tests to add next
 

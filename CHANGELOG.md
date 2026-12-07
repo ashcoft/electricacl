@@ -1,3 +1,10 @@
+## [1.1.3](https://github.com/ashcoft/electricacl/compare/v1.1.2...v1.1.3) (2026-12-07)
+
+
+### Bug Fixes
+
+* **ci:** exclude the uppercase workbook and document each seed target ([22a0bef](https://github.com/ashcoft/electricacl/commit/22a0befd002ae0ac8ab8d1c5784170191d0366c0))
+
 ## [1.1.2](https://github.com/ashcoft/electricacl/compare/v1.1.1...v1.1.2) (2026-12-07)
 
 

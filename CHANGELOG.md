@@ -1,3 +1,10 @@
+## [1.1.2](https://github.com/ashcoft/electricacl/compare/v1.1.1...v1.1.2) (2026-12-07)
+
+
+### Bug Fixes
+
+* **auth:** pair hmac 0.13 with sha2 0.11 ([4141872](https://github.com/ashcoft/electricacl/commit/414187231237bef70275f591f0a8c360a1c6c7b8))
+
 ## [1.1.1](https://github.com/ashcoft/electricacl/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 

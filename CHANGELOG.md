@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/ashcoft/electricacl/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* **auth:** migrate to the argon2 0.6 password-hash API ([ee323e2](https://github.com/ashcoft/electricacl/commit/ee323e295e2dab632515cb0039c8666f286b4fbf))
+
 # [1.1.0](https://github.com/ashcoft/electricacl/compare/v1.0.0...v1.1.0) (2026-11-27)
 
 

@@ -219,7 +219,7 @@ The binary also answers `--healthcheck` (used by the image `HEALTHCHECK`) and `-
 
 ## Local development
 
-Requirements: Rust stable, Node 22, Python 3 with `openpyxl` only if you want to re-extract the seed.
+Requirements: Rust stable, Node 22, Python 3 with `openpyxl` and `xlrd` if you want to re-extract the seeds.
 
 ```bash
 # terminal 1 - API (generates and prints a password on first run)
@@ -322,9 +322,15 @@ Dockerfile          multi-stage build, unprivileged runtime
 .github/workflows   CI, Release (semantic-release + versioned image), Container image (snapshots)
 ```
 
-Data flow: the seed is extracted once from `LOAD LIST.xlsx` (`make seed`) and embedded in the binary,
-so the image is self-contained. At runtime the service copies it into `DATA_DIR` on first start and
-persists every edit there.
+Data flow: each seed is extracted from its tracked source workbook and embedded in the binary —
+`make seed` for the load list, `make seed-cable` for the cable schedule and `make seed-cathodic` for
+cathodic protection — so the image is self-contained. At runtime the service copies the load-list
+seed into `DATA_DIR` on first start and persists every edit there.
+
+The source workbooks are tracked in the repository root for traceability — `LOAD LIST.xlsx`,
+`0000-EF-D-41335_0 Power Cable Sizing Calc.XLSX` and
+`Basic Cal SACP for Internal Tank - PT Pertamina MOR VII Sulawesi.xls` — but `.dockerignore` keeps
+them out of the image.
 
 ## Releases
 

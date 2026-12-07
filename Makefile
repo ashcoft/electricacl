@@ -1,4 +1,4 @@
-.PHONY: dev build test fmt lint docker run clean seed seed-cathodic
+.PHONY: dev build test fmt lint docker run clean seed seed-cable seed-cathodic
 
 # Local development: Rust API on :8080, Vite dev server on :5173 with /api proxy.
 dev:
@@ -32,9 +32,12 @@ docker:
 image:
 	docker run --rm -p 8080:8080 -v electricacl-data:/app/data electricacl:local
 
-# Re-extract the seed data from the source workbook (needs python + openpyxl).
+# Re-extract the seed data from the source workbooks (needs python + openpyxl + xlrd).
 seed:
 	python tools/extract_seed.py
+
+seed-cable:
+	python tools/extract_cable_seed.py
 
 seed-cathodic:
 	python tools/extract_cathodic_seed.py

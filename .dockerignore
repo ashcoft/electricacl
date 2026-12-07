@@ -5,8 +5,11 @@
 **/target
 frontend/dist
 data
+# Source workbooks; Docker ignore patterns are case-sensitive, so cover both cases.
 *.xlsx
 *.xls
+*.XLSX
+*.XLS
 !backend/data/seed.json
 README.md
 AGENTS.md

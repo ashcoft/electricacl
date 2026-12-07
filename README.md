@@ -322,9 +322,10 @@ Dockerfile          multi-stage build, unprivileged runtime
 .github/workflows   CI, Release (semantic-release + versioned image), Container image (snapshots)
 ```
 
-Data flow: the seed is extracted once from the source workbook (`make seed`) and embedded in the
-binary, so the image is self-contained. At runtime the service copies it into `DATA_DIR` on first
-start and persists every edit there.
+Data flow: each seed is extracted from its tracked source workbook and embedded in the binary —
+`make seed` for the load list, `make seed-cable` for the cable schedule and `make seed-cathodic` for
+cathodic protection — so the image is self-contained. At runtime the service copies the load-list
+seed into `DATA_DIR` on first start and persists every edit there.
 
 The source workbooks are tracked in the repository root for traceability — `LOAD LIST.xlsx`,
 `0000-EF-D-41335_0 Power Cable Sizing Calc.XLSX` and

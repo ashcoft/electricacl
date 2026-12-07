@@ -219,7 +219,7 @@ The binary also answers `--healthcheck` (used by the image `HEALTHCHECK`) and `-
 
 ## Local development
 
-Requirements: Rust stable, Node 22, Python 3 with `openpyxl` only if you want to re-extract the seed.
+Requirements: Rust stable, Node 22, Python 3 with `openpyxl` and `xlrd` if you want to re-extract the seeds.
 
 ```bash
 # terminal 1 - API (generates and prints a password on first run)

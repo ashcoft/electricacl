@@ -19,7 +19,6 @@ use argon2::Argon2;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine as _;
 use hmac::{Hmac, KeyInit, Mac};
-use rand_core::{OsRng, RngCore};
 use serde::{Deserialize, Serialize};
 use sha2::Sha256;
 
@@ -91,9 +90,14 @@ pub struct Auth {
     revoked: Mutex<HashMap<String, i64>>,
 }
 
+/// Fills `buffer` from the operating system RNG, panicking if it is unavailable.
+fn fill_random(buffer: &mut [u8]) {
+    getrandom::fill(buffer).expect("the operating system RNG is unavailable");
+}
+
 fn random_hex(bytes: usize) -> String {
     let mut buffer = vec![0u8; bytes];
-    OsRng.fill_bytes(&mut buffer);
+    fill_random(&mut buffer);
     buffer.iter().map(|byte| format!("{byte:02x}")).collect()
 }
 
@@ -180,7 +184,7 @@ impl Auth {
                     password_hash: hash_password(&chosen)?,
                     session_secret: URL_SAFE_NO_PAD.encode({
                         let mut secret = [0u8; 32];
-                        OsRng.fill_bytes(&mut secret);
+                        fill_random(&mut secret);
                         secret
                     }),
                 }
@@ -188,7 +192,7 @@ impl Auth {
         };
         if credentials.session_secret.is_empty() {
             let mut secret = [0u8; 32];
-            OsRng.fill_bytes(&mut secret);
+            fill_random(&mut secret);
             credentials.session_secret = URL_SAFE_NO_PAD.encode(secret);
         }
 
@@ -229,12 +233,12 @@ impl Auth {
                 .map(|credentials| credentials.session_secret)
                 .unwrap_or_else(|| {
                     let mut secret = [0u8; 32];
-                    OsRng.fill_bytes(&mut secret);
+                    fill_random(&mut secret);
                     URL_SAFE_NO_PAD.encode(secret)
                 })
         } else {
             let mut secret = [0u8; 32];
-            OsRng.fill_bytes(&mut secret);
+            fill_random(&mut secret);
             URL_SAFE_NO_PAD.encode(secret)
         };
         let password = random_hex(12);
@@ -490,6 +494,63 @@ mod tests {
     fn auth_in(dir: &Path) -> Auth {
         let (auth, _) = Auth::load(dir, "admin", Some("correct-horse"), None, false).unwrap();
         auth
+    }
+
+    #[test]
+    fn a_missing_password_is_generated_and_persisted() {
+        let dir = std::env::temp_dir().join(format!("eacl-auth-{}", random_hex(6)));
+        let (_, generated) = Auth::load(&dir, "admin", None, None, false).unwrap();
+        let password = generated.expect("a password is generated when none is configured");
+        assert_eq!(password.len(), 24);
+        assert!(dir.join(CREDENTIALS_FILE).exists());
+
+        // the stored hash is the one for the generated password
+        let (_, again) = Auth::load(&dir, "admin", Some(&password), None, false).unwrap();
+        assert!(again.is_none());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn an_empty_session_secret_is_filled_in() {
+        let dir = std::env::temp_dir().join(format!("eacl-auth-{}", random_hex(6)));
+        fs::create_dir_all(&dir).unwrap();
+        let stored = StoredCredentials {
+            username: "admin".to_string(),
+            password_hash: hash_password("correct-horse").unwrap(),
+            session_secret: String::new(),
+        };
+        fs::write(
+            dir.join(CREDENTIALS_FILE),
+            serde_json::to_vec(&stored).unwrap(),
+        )
+        .unwrap();
+
+        let (auth, generated) =
+            Auth::load(&dir, "admin", Some("correct-horse"), None, false).unwrap();
+        assert!(generated.is_none());
+        assert!(auth.verify_token(&auth.issue_token()).is_some());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reset_password_creates_credentials_when_missing() {
+        let dir = std::env::temp_dir().join(format!("eacl-auth-{}", random_hex(6)));
+        let password = Auth::reset_password(&dir, "admin").unwrap();
+        assert_eq!(password.len(), 24);
+        assert!(dir.join(CREDENTIALS_FILE).exists());
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn reset_password_repairs_a_corrupt_credentials_file() {
+        let dir = std::env::temp_dir().join(format!("eacl-auth-{}", random_hex(6)));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(dir.join(CREDENTIALS_FILE), b"not json").unwrap();
+        let password = Auth::reset_password(&dir, "admin").unwrap();
+        assert_eq!(password.len(), 24);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]

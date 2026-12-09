@@ -1,3 +1,10 @@
+## [1.1.5](https://github.com/ashcoft/electricacl/compare/v1.1.4...v1.1.5) (2026-12-09)
+
+
+### Bug Fixes
+
+* **backend:** migrate the PDF report to the printpdf 0.13 API ([4ccfcfa](https://github.com/ashcoft/electricacl/commit/4ccfcfadcea83db20a23fbd1d8cc8a3692adfe94))
+
 ## [1.1.4](https://github.com/ashcoft/electricacl/compare/v1.1.3...v1.1.4) (2026-12-09)
 
 

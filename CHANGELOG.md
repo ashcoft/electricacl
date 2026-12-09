@@ -1,3 +1,9 @@
+## [1.1.7](https://github.com/ashcoft/electricacl/compare/v1.1.6...v1.1.7) (2026-12-09)
+
+### Bug Fixes
+
+* **backend:** migrate the CAPTCHA client to the ureq 3 API ([8fede8e](https://github.com/ashcoft/electricacl/commit/8fede8ed4c7af77f3f1e0debc7131898adba5c40))
+
 ## [1.1.6](https://github.com/ashcoft/electricacl/compare/v1.1.5...v1.1.6) (2026-12-09)
 
 ### Bug Fixes

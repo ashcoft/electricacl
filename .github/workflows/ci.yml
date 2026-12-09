@@ -37,13 +37,16 @@ jobs:
         working-directory: backend
         run: cargo llvm-cov --all-targets --lcov --output-path lcov.info
 
+      # OIDC is unavailable to pull requests from forks, so skip the upload there
+      # instead of failing a check the contributor cannot fix.
       - name: Upload coverage to Codecov
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
           use_oidc: true
           files: ./backend/lcov.info
           flags: backend
-          fail_ci_if_error: false
+          fail_ci_if_error: true
 
   frontend:
     name: Frontend build

@@ -1,3 +1,10 @@
+## [1.1.4](https://github.com/ashcoft/electricacl/compare/v1.1.3...v1.1.4) (2026-12-09)
+
+
+### Bug Fixes
+
+* **ci:** fail the build when the Codecov upload fails ([170b0f0](https://github.com/ashcoft/electricacl/commit/170b0f04af4c3ab965f47123c8b82d573798882f))
+
 ## [1.1.3](https://github.com/ashcoft/electricacl/compare/v1.1.2...v1.1.3) (2026-12-07)
 
 

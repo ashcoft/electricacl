@@ -22,6 +22,18 @@ fn page_count(pdf: &[u8]) -> usize {
     document.get_pages().len()
 }
 
+/// Decodes a PDF text string: UTF-16BE when it starts with a BOM, UTF-8 otherwise.
+fn pdf_string(bytes: &[u8]) -> String {
+    match bytes {
+        [0xfe, 0xff, rest @ ..] => {
+            let (pairs, _) = rest.as_chunks::<2>();
+            let units: Vec<u16> = pairs.iter().map(|pair| u16::from_be_bytes(*pair)).collect();
+            String::from_utf16_lossy(&units)
+        }
+        other => String::from_utf8_lossy(other).to_string(),
+    }
+}
+
 #[test]
 fn renders_a_multi_page_report_for_every_scenario() {
     let state = state();
@@ -60,7 +72,7 @@ fn report_embeds_the_base14_fonts_and_a_title() {
     let title = info
         .get(b"Title")
         .and_then(|value| value.as_str())
-        .map(|bytes| String::from_utf8_lossy(bytes).to_string())
+        .map(pdf_string)
         .unwrap_or_default();
     assert_eq!(title, "Electrical load list");
 

@@ -1,3 +1,11 @@
+## [1.1.6](https://github.com/ashcoft/electricacl/compare/v1.1.5...v1.1.6) (2026-12-09)
+
+### Bug Fixes
+
+* **backend:** take OS randomness from getrandom, not rand_core ([37bf864](https://github.com/ashcoft/electricacl/commit/37bf8640bc7f7f5c73f437200aa6ff90b63d4896))
+* **deps:** refresh package-lock.json for semantic-release 26 ([f4108ae](https://github.com/ashcoft/electricacl/commit/f4108ae7afbf288bf1d9f1a8f9ee6e074c963d52))
+* **frontend:** keep the JS TypeScript compiler for vue-tsc ([d58be54](https://github.com/ashcoft/electricacl/commit/d58be542323909537fcc86346551341005e3446b))
+
 ## [1.1.5](https://github.com/ashcoft/electricacl/compare/v1.1.4...v1.1.5) (2026-12-09)
 
 

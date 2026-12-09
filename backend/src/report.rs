@@ -7,12 +7,13 @@
 //! Tables are laid out with a monospaced font and character-based column
 //! widths, which keeps the columns aligned without a layout engine.
 
+use std::cell::RefCell;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use anyhow::{Context, Result};
+use anyhow::Result;
 use printpdf::{
-    BuiltinFont, Color, IndirectFontRef, Line, Mm, PdfDocument, PdfDocumentReference,
-    PdfLayerReference, Point, Rgb,
+    BuiltinFont, Color, Line, LinePoint, Mm, Op, PdfDocument, PdfFontHandle, PdfPage,
+    PdfSaveOptions, Point, Pt, Rgb, TextItem,
 };
 
 use crate::calc::{ScenarioSummary, StateView};
@@ -131,11 +132,9 @@ fn width_mm(columns: &[Column], size: f32) -> f32 {
 }
 
 struct Report {
-    doc: PdfDocumentReference,
-    mono: IndirectFontRef,
-    sans: IndirectFontRef,
-    bold: IndirectFontRef,
-    layer: PdfLayerReference,
+    title: String,
+    ops: RefCell<Vec<Op>>,
+    pages: RefCell<Vec<PdfPage>>,
     y: f32,
     page_no: u32,
     footer: String,
@@ -143,29 +142,34 @@ struct Report {
 
 impl Report {
     fn new(title: &str, footer: String) -> Result<Self> {
-        let (doc, page, layer) =
-            PdfDocument::new(title, Mm(PAGE_W), Mm(PAGE_H), "Load list report");
-        let mono = doc.add_builtin_font(BuiltinFont::Courier)?;
-        let sans = doc.add_builtin_font(BuiltinFont::Helvetica)?;
-        let bold = doc.add_builtin_font(BuiltinFont::HelveticaBold)?;
-        let layer = doc.get_page(page).get_layer(layer);
         Ok(Self {
-            doc,
-            mono,
-            sans,
-            bold,
-            layer,
+            title: title.to_string(),
+            ops: RefCell::new(Vec::new()),
+            pages: RefCell::new(Vec::new()),
             y: PAGE_H - MARGIN_TOP,
             page_no: 1,
             footer,
         })
     }
 
-    fn text(&self, x: f32, y: f32, size: f32, text: &str, font: &IndirectFontRef) {
+    fn text(&self, x: f32, y: f32, size: f32, text: &str, font: BuiltinFont) {
         if text.is_empty() {
             return;
         }
-        self.layer.use_text(ascii(text), size, Mm(x), Mm(y), font);
+        self.ops.borrow_mut().extend([
+            Op::StartTextSection,
+            Op::SetTextCursor {
+                pos: Point::new(Mm(x), Mm(y)),
+            },
+            Op::SetFont {
+                font: PdfFontHandle::Builtin(font),
+                size: Pt(size),
+            },
+            Op::ShowText {
+                items: vec![TextItem::Text(ascii(text))],
+            },
+            Op::EndTextSection,
+        ]);
     }
 
     fn rule(&self, y: f32, shade: f32) {
@@ -173,40 +177,61 @@ impl Report {
     }
 
     fn rule_at(&self, y: f32, width_mm: f32, shade: f32) {
-        self.layer
-            .set_outline_color(Color::Rgb(Rgb::new(shade, shade, shade, None)));
-        self.layer.set_outline_thickness(0.2);
-        self.layer.add_line(Line {
-            points: vec![
-                (Point::new(Mm(MARGIN_L), Mm(y)), false),
-                (Point::new(Mm(MARGIN_L + width_mm), Mm(y)), false),
-            ],
-            is_closed: false,
-        });
+        self.ops.borrow_mut().extend([
+            Op::SetOutlineColor {
+                col: Color::Rgb(Rgb::new(shade, shade, shade, None)),
+            },
+            Op::SetOutlineThickness { pt: Pt(0.2) },
+            Op::DrawLine {
+                line: Line {
+                    points: vec![
+                        LinePoint {
+                            p: Point::new(Mm(MARGIN_L), Mm(y)),
+                            bezier: false,
+                        },
+                        LinePoint {
+                            p: Point::new(Mm(MARGIN_L + width_mm), Mm(y)),
+                            bezier: false,
+                        },
+                    ],
+                    is_closed: false,
+                },
+            },
+        ]);
     }
 
     fn draw_footer(&mut self) {
         self.rule(MARGIN_BOTTOM + 3.0, 0.75);
         let footer = self.footer.clone();
-        self.text(MARGIN_L, MARGIN_BOTTOM, 7.0, &footer, &self.sans);
+        self.text(
+            MARGIN_L,
+            MARGIN_BOTTOM,
+            7.0,
+            &footer,
+            BuiltinFont::Helvetica,
+        );
         let label = format!("Page {}", self.page_no);
         self.text(
             PAGE_W - MARGIN_R - label.chars().count() as f32 * 3.1,
             MARGIN_BOTTOM,
             7.0,
             &label,
-            &self.sans,
+            BuiltinFont::Helvetica,
         );
     }
 
     fn new_page(&mut self) {
         self.draw_footer();
-        let (page, layer) = self
-            .doc
-            .add_page(Mm(PAGE_W), Mm(PAGE_H), "Load list report");
-        self.layer = self.doc.get_page(page).get_layer(layer);
+        self.flush_page();
         self.y = PAGE_H - MARGIN_TOP;
         self.page_no += 1;
+    }
+
+    fn flush_page(&self) {
+        let ops = std::mem::take(&mut *self.ops.borrow_mut());
+        self.pages
+            .borrow_mut()
+            .push(PdfPage::new(Mm(PAGE_W), Mm(PAGE_H), ops));
     }
 
     fn ensure(&mut self, needed: f32) {
@@ -215,7 +240,7 @@ impl Report {
         }
     }
 
-    fn line(&mut self, x: f32, size: f32, text: &str, font: &IndirectFontRef) {
+    fn line(&mut self, x: f32, size: f32, text: &str, font: BuiltinFont) {
         self.ensure(4.2);
         self.text(x, self.y, size, text, font);
         self.y -= 4.2;
@@ -224,7 +249,7 @@ impl Report {
     fn heading(&mut self, title: &str) {
         self.ensure(18.0);
         self.y -= 4.0;
-        self.text(MARGIN_L, self.y, 10.5, title, &self.bold);
+        self.text(MARGIN_L, self.y, 10.5, title, BuiltinFont::HelveticaBold);
         self.y -= 4.5;
         self.rule(self.y + 1.5, 0.45);
         self.y -= 1.5;
@@ -232,7 +257,13 @@ impl Report {
 
     fn finish(mut self) -> Result<Vec<u8>> {
         self.draw_footer();
-        self.doc.save_to_bytes().context("writing the PDF document")
+        self.flush_page();
+
+        let mut doc = PdfDocument::new(&self.title);
+        doc.with_pages(std::mem::take(&mut *self.pages.borrow_mut()));
+
+        let mut warnings = Vec::new();
+        Ok(doc.save(&PdfSaveOptions::default(), &mut warnings))
     }
 }
 
@@ -250,12 +281,12 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
         state.project.name, state.project.document, state.project.revision, generated
     );
     let mut report = Report::new("Electrical load list", footer)?;
-    let bold = report.bold.clone();
-    let mono = report.mono.clone();
-    let sans = report.sans.clone();
+    let bold = BuiltinFont::HelveticaBold;
+    let mono = BuiltinFont::Courier;
+    let sans = BuiltinFont::Helvetica;
 
     // ---- title block ----------------------------------------------------
-    report.text(MARGIN_L, report.y, 17.0, &state.project.name, &bold);
+    report.text(MARGIN_L, report.y, 17.0, &state.project.name, bold);
     report.y -= 7.5;
     report.text(
         MARGIN_L,
@@ -265,7 +296,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             "{} - revision {}",
             state.project.document, state.project.revision
         ),
-        &sans,
+        sans,
     );
     report.y -= 5.5;
     report.text(
@@ -278,7 +309,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             state.items.len(),
             generated
         ),
-        &sans,
+        sans,
     );
     report.y -= 9.0;
 
@@ -303,8 +334,8 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
     for (index, (label, value, unit)) in figures.iter().enumerate() {
         let x = MARGIN_L + (index % 2) as f32 * 94.0;
         let y = report.y - (index / 2) as f32 * 5.4;
-        report.text(x, y, 8.5, label, &sans);
-        report.text(x + 64.0, y, 8.5, &format!("{value} {unit}"), &mono);
+        report.text(x, y, 8.5, label, sans);
+        report.text(x + 64.0, y, 8.5, &format!("{value} {unit}"), mono);
     }
     report.y -= 3.0 * 5.4 + 3.0;
 
@@ -332,7 +363,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             numeric: true,
         },
     ];
-    report.line(MARGIN_L, BODY, &header_row(&totals_columns), &bold);
+    report.line(MARGIN_L, BODY, &header_row(&totals_columns), bold);
     report.rule_at(report.y + 2.4, width_mm(&totals_columns, BODY), 0.7);
     for (label, totals) in [
         ("Continuous", &summary.continuous),
@@ -355,7 +386,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
                     num(totals.kva, 1),
                 ],
             ),
-            &mono,
+            mono,
         );
     }
     report.y -= 1.5;
@@ -368,7 +399,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             num(state.settings.intermittent_factor_pct, 0),
             num(state.settings.standby_factor_pct, 0)
         ),
-        &sans,
+        sans,
     );
 
     // ---- generator sizing ----------------------------------------------
@@ -395,7 +426,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             numeric: true,
         },
     ];
-    report.line(MARGIN_L, BODY, &header_row(&gen_columns), &bold);
+    report.line(MARGIN_L, BODY, &header_row(&gen_columns), bold);
     report.rule_at(report.y + 2.4, width_mm(&gen_columns, BODY), 0.7);
     for option in &summary.generator_sizing {
         report.line(
@@ -410,7 +441,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
                     num(option.unit_kva, 0),
                 ],
             ),
-            &mono,
+            mono,
         );
     }
     report.y -= 1.5;
@@ -418,7 +449,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
         MARGIN_L,
         BODY,
         "Before site ambient derating, engine margins and motor start contribution.",
-        &sans,
+        sans,
     );
 
     // ---- all scenarios --------------------------------------------------
@@ -460,7 +491,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
             numeric: true,
         },
     ];
-    report.line(MARGIN_L, BODY, &header_row(&scenario_columns), &bold);
+    report.line(MARGIN_L, BODY, &header_row(&scenario_columns), bold);
     report.rule_at(report.y + 2.4, width_mm(&scenario_columns, BODY), 0.7);
     for entry in &state.summaries {
         report.line(
@@ -478,7 +509,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
                     num(entry.demand.kw, 0),
                 ],
             ),
-            &mono,
+            mono,
         );
     }
     report.y -= 1.5;
@@ -486,7 +517,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
         MARGIN_L,
         BODY,
         "All values in kW. Demand includes the spare contingency.",
-        &sans,
+        sans,
     );
 
     // ---- full load list -------------------------------------------------
@@ -570,21 +601,21 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
                 report.y,
                 11.0,
                 "Overall load list (continued)",
-                &bold,
+                bold,
             );
             report.y -= 6.0;
         } else {
             report.new_page();
-            report.text(MARGIN_L, report.y, 11.0, "Overall load list", &bold);
+            report.text(MARGIN_L, report.y, 11.0, "Overall load list", bold);
             report.y -= 6.0;
         }
-        report.line(MARGIN_L, LIST, &header_row(&columns), &bold);
+        report.line(MARGIN_L, LIST, &header_row(&columns), bold);
         report.rule_at(report.y + 2.4, width_mm(&columns, LIST), 0.7);
         report.line(
             MARGIN_L,
             LIST,
             "C continuous - I intermittent - SB stand-by - SP spare",
-            &sans,
+            sans,
         );
     };
 
@@ -618,7 +649,7 @@ pub fn render(state: &StateView, scenario: Scenario) -> Result<Vec<u8>> {
                     num(derived.consumed_kvar, 1),
                 ],
             ),
-            &mono,
+            mono,
         );
         rows_on_page += 1;
     }

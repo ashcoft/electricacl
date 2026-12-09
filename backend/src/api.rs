@@ -1,5 +1,4 @@
 use std::fmt::Write as _;
-use std::io::Read;
 use std::net::SocketAddr;
 use std::sync::Arc;
 
@@ -171,6 +170,21 @@ async fn require_auth(State(state): State<Shared>, mut request: Request, next: N
     }
 }
 
+/// HTTP client for the CAPTCHA upstream.
+///
+/// Upstream 4xx/5xx responses are relayed to the browser as-is, so status codes
+/// must not be turned into `ureq::Error` (that would discard the body).
+fn captcha_agent() -> &'static ureq::Agent {
+    static AGENT: std::sync::OnceLock<ureq::Agent> = std::sync::OnceLock::new();
+    AGENT.get_or_init(|| {
+        ureq::Agent::new_with_config(
+            ureq::Agent::config_builder()
+                .http_status_as_error(false)
+                .build(),
+        )
+    })
+}
+
 /// Forward `GET|POST /cap/<site>/<path>` to `<upstream>/<site>/<path>`.
 ///
 /// Only the configured site key is proxied, so this cannot be used to reach
@@ -206,24 +220,23 @@ async fn cap_proxy(
     let (status, content_type, payload) =
         tokio::task::spawn_blocking(move || -> anyhow::Result<(u16, String, Vec<u8>)> {
             let result = if is_get {
-                ureq::get(&url).call()
+                captcha_agent().get(&url).call()
             } else {
-                ureq::post(&url)
-                    .set("Content-Type", &content_type)
-                    .send_bytes(&body)
+                captcha_agent()
+                    .post(&url)
+                    .header("Content-Type", &content_type)
+                    .send(&body[..])
             };
-            let response = match result {
-                Ok(response) => response,
-                Err(ureq::Error::Status(_, response)) => response,
-                Err(error) => anyhow::bail!("CAPTCHA upstream unreachable: {error}"),
-            };
-            let status = response.status();
+            let mut response =
+                result.map_err(|error| anyhow::anyhow!("CAPTCHA upstream unreachable: {error}"))?;
+            let status = response.status().as_u16();
             let content_type = response
-                .header("content-type")
+                .headers()
+                .get("content-type")
+                .and_then(|value| value.to_str().ok())
                 .unwrap_or("application/json")
                 .to_string();
-            let mut payload = Vec::new();
-            response.into_reader().read_to_end(&mut payload)?;
+            let payload = response.body_mut().read_to_vec()?;
             Ok((status, content_type, payload))
         })
         .await

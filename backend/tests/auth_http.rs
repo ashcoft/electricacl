@@ -42,6 +42,10 @@ async fn app() -> Router {
 }
 
 async fn app_with_cap_proxy() -> Router {
+    app_with_cap_upstream("http://127.0.0.1:9".to_string()).await
+}
+
+async fn app_with_cap_upstream(upstream: String) -> Router {
     let dir = temp_dir();
     let store = Store::load(&dir).expect("store loads from the embedded seed");
     let (mut auth, _) =
@@ -57,11 +61,25 @@ async fn app_with_cap_proxy() -> Router {
         cathodic: RwLock::new(CathodicStore::load(&dir).unwrap()),
         auth,
         cap_proxy: Some(CapProxy {
-            upstream: "http://127.0.0.1:9".into(),
+            upstream,
             site_key: "abc123".into(),
         }),
     });
     api::router(state).layer(axum::middleware::from_fn(api::security_headers))
+}
+
+/// Serves exactly one HTTP response and returns the base URL.
+fn one_shot_http(response: &'static str) -> String {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a test listener");
+    let addr = listener.local_addr().expect("listener address");
+    std::thread::spawn(move || {
+        if let Ok((mut stream, _)) = listener.accept() {
+            let mut buf = [0u8; 1024];
+            let _ = std::io::Read::read(&mut stream, &mut buf);
+            let _ = std::io::Write::write_all(&mut stream, response.as_bytes());
+        }
+    });
+    format!("http://{addr}")
 }
 
 fn request(method: &str, uri: &str) -> axum::http::request::Builder {
@@ -209,6 +227,35 @@ async fn cap_proxy_is_closed_unless_configured() {
         .await
         .unwrap();
     assert_eq!(response.status(), StatusCode::NOT_FOUND);
+}
+
+#[tokio::test]
+async fn cap_proxy_relays_the_upstream_status_and_body() {
+    let upstream = one_shot_http(
+        "HTTP/1.1 418 I'm a teapot\r\nContent-Type: application/json\r\n\
+         Content-Length: 12\r\nConnection: close\r\n\r\n{\"ok\":false}",
+    );
+    let app = app_with_cap_upstream(upstream).await;
+
+    let response = app
+        .oneshot(
+            request("GET", "/cap/abc123/challenge")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::IM_A_TEAPOT);
+    assert_eq!(
+        response
+            .headers()
+            .get("content-type")
+            .and_then(|value| value.to_str().ok()),
+        Some("application/json")
+    );
+    let body = response.into_body().collect().await.unwrap().to_bytes();
+    assert_eq!(&body[..], b"{\"ok\":false}");
 }
 
 #[tokio::test]

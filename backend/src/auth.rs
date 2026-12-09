@@ -474,12 +474,18 @@ pub fn session_from_cookie_header(header: Option<&str>) -> Option<String> {
 }
 
 fn verify_cap(endpoint: &str, secret: &str, token: &str) -> Result<bool> {
-    let response = ureq::post(endpoint)
-        .timeout(Duration::from_secs(8))
+    let agent = ureq::Agent::new_with_config(
+        ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(8)))
+            .build(),
+    );
+    let mut response = agent
+        .post(endpoint)
         .send_json(serde_json::json!({ "secret": secret, "response": token }))
         .map_err(|error| anyhow!("CAPTCHA service unreachable: {error}"))?;
     let body: serde_json::Value = response
-        .into_json()
+        .body_mut()
+        .read_json()
         .map_err(|error| anyhow!("CAPTCHA service returned an invalid response: {error}"))?;
     Ok(body
         .get("success")
@@ -490,6 +496,30 @@ fn verify_cap(endpoint: &str, secret: &str, token: &str) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Serves exactly one HTTP response and returns the base URL.
+    fn one_shot_http(response: &'static str) -> String {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind a test listener");
+        let addr = listener.local_addr().expect("listener address");
+        std::thread::spawn(move || {
+            if let Ok((mut stream, _)) = listener.accept() {
+                let mut buf = [0u8; 1024];
+                let _ = std::io::Read::read(&mut stream, &mut buf);
+                let _ = std::io::Write::write_all(&mut stream, response.as_bytes());
+            }
+        });
+        format!("http://{addr}")
+    }
+
+    #[test]
+    fn verify_cap_reads_the_success_flag() {
+        let base = one_shot_http(
+            "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 16\r\n\
+             Connection: close\r\n\r\n{\"success\":true}",
+        );
+        let accepted = verify_cap(&format!("{base}/siteverify"), "sk-test", "token").unwrap();
+        assert!(accepted);
+    }
 
     fn auth_in(dir: &Path) -> Auth {
         let (auth, _) = Auth::load(dir, "admin", Some("correct-horse"), None, false).unwrap();

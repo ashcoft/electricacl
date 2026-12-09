@@ -1,0 +1,52 @@
+# Mergify configuration for ashcoft/electricacl.
+#
+# The Mergify GitHub App has to be installed on the repository for this file to
+# have any effect (https://github.com/apps/mergify/installations/new).
+# Mergify re-reads this file from the default branch on every pull request.
+
+queue_rules:
+  - name: default
+    merge_method: merge
+    merge_conditions:
+      - check-success = "Rust tests"
+      - check-success = "Frontend build"
+      - -check-failure = "codecov/patch"
+      # renovate/artifacts is a commit status, not a check run: it reports that
+      # the lockfile no longer matches the manifest. It is absent on most PRs,
+      # so require "not failing" rather than "success".
+      - -status-failure = "renovate/artifacts"
+
+pull_request_rules:
+  - name: queue dependency updates once CI is green
+    conditions:
+      - base = main
+      - -draft
+      - or:
+          - author = renovate[bot]
+          - author = dependabot[bot]
+      - check-success = "Rust tests"
+      - check-success = "Frontend build"
+      - -check-failure = "codecov/patch"
+      - -status-failure = "renovate/artifacts"
+    actions:
+      queue:
+        name: default
+
+  - name: queue approved pull requests
+    conditions:
+      - base = main
+      - -draft
+      - "#approved-reviews-by >= 1"
+      - check-success = "Rust tests"
+      - check-success = "Frontend build"
+      - -check-failure = "codecov/patch"
+      - -status-failure = "renovate/artifacts"
+    actions:
+      queue:
+        name: default
+
+  - name: delete the branch once merged
+    conditions:
+      - merged
+    actions:
+      delete_head_branches: true

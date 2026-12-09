@@ -6,15 +6,24 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   backend:
     name: Rust tests
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
-          components: clippy, rustfmt
+          components: clippy, rustfmt, llvm-tools-preview
+      - uses: taiki-e/install-action@9f78f439ff4ba5688fff80825994fe9316579347 # v2.90.17
+        with:
+          tool: cargo-llvm-cov
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: backend
@@ -24,23 +33,20 @@ jobs:
       - name: Clippy
         working-directory: backend
         run: cargo clippy --all-targets -- -D warnings
-      - name: Install cargo-llvm-cov
-        uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-llvm-cov
-
       - name: Test with coverage
         working-directory: backend
-        run: |
-          rustup component add llvm-tools-preview
-          cargo llvm-cov --all-targets --lcov --output-path lcov.info
+        run: cargo llvm-cov --all-targets --lcov --output-path lcov.info
 
+      # OIDC is unavailable to pull requests from forks, so skip the upload there
+      # instead of failing a check the contributor cannot fix.
       - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@v7
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
         with:
-          token: ${{ secrets.CODECOV_TOKEN }}
-          files: backend/lcov.info
-          fail_ci_if_error: false
+          use_oidc: true
+          files: ./backend/lcov.info
+          flags: backend
+          fail_ci_if_error: true
 
   frontend:
     name: Frontend build

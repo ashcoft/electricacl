@@ -1,3 +1,9 @@
+## [1.1.8](https://github.com/ashcoft/electricacl/compare/v1.1.7...v1.1.8) (2026-12-12)
+
+### Bug Fixes
+
+* **deps:** patch cross-spawn, glob and websocket-driver CVEs ([#47](https://github.com/ashcoft/electricacl/issues/47)) ([158802b](https://github.com/ashcoft/electricacl/commit/158802bae0181fdf79af8777a383892924a05d57))
+
 ## [1.1.7](https://github.com/ashcoft/electricacl/compare/v1.1.6...v1.1.7) (2026-12-09)
 
 ### Bug Fixes

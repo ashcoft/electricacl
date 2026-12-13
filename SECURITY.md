@@ -36,5 +36,7 @@ in `.releaserc.json`), the npm CLI is no longer installed, and `npm audit`
 reports no vulnerabilities.
 
 When the npm plugin is needed again (for example to publish to a registry),
-remove the override and the stub, then check that npm ships patched bundles of
-`tar`, `glob` and `minimatch`.
+remove the `overrides` entry and the local `@semantic-release/npm`
+devDependency, delete `tools/stub-semantic-release-npm`, regenerate
+`package-lock.json`, and check that npm ships patched bundles of `tar`, `glob`
+and `minimatch` before reinstalling it.

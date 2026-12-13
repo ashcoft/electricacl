@@ -64,7 +64,7 @@ function clampNum(value: unknown, fallback: number, min: number, max: number): n
 
 export function normalizeProject(raw: Partial<Project>): Project {
   const base = clone(workbookProject)
-  const sizing = { ...base.sizing, ...(raw.sizing ?? {}) }
+  const sizing = { ...base.sizing, ...raw.sizing }
   const rawKt = Array.isArray(sizing.ktTable) ? sizing.ktTable : base.sizing.ktTable
   const cleanedKt = rawKt
     .map((point: KtPoint) => ({ minutes: numOr(point.minutes, 0), kt: numOr(point.kt, 0) }))
@@ -93,7 +93,7 @@ export function normalizeProject(raw: Partial<Project>): Project {
   sizing.ktSource = String(sizing.ktSource ?? base.sizing.ktSource)
 
   return {
-    meta: { ...base.meta, ...(raw.meta ?? {}) },
+    meta: { ...base.meta, ...raw.meta },
     systems: Array.isArray(raw.systems) ? raw.systems.map(normalizeSystem) : base.systems,
     sizing,
     notes: Array.isArray(raw.notes) ? raw.notes : base.notes,

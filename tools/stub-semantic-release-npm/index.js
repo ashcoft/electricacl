@@ -3,10 +3,10 @@
 // semantic-release's dependency without installing the npm CLI and its bundled
 // tar/glob/minimatch (see SECURITY.md).
 module.exports = {
-  verifyConditions: () => {},
-  prepare: () => {},
-  publish: () => {},
-  addChannel: () => {},
-  success: () => {},
-  fail: () => {},
+  verifyConditions: function () {},
+  prepare: function () {},
+  publish: function () {},
+  addChannel: function () {},
+  success: function () {},
+  fail: function () {},
 };

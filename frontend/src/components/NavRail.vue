@@ -16,7 +16,7 @@ const views: {
   { key: 'method', label: 'Method & basis', icon: 'formula' },
 ]
 
-const upcoming = [{ idx: '04', label: 'Transformer sizing' }]
+const upcoming = [{ idx: '05', label: 'Transformer sizing' }]
 </script>
 
 <template>
@@ -58,6 +58,14 @@ const upcoming = [{ idx: '04', label: 'Transformer sizing' }]
       >
         <span class="idx">03</span>
         <span>Cathodic protection</span>
+      </button>
+      <button
+        class="nav-item"
+        :class="{ active: ui.view === 'ups' }"
+        @click="ui.view = 'ups'"
+      >
+        <span class="idx">04</span>
+        <span>DC UPS sizing</span>
       </button>
       <button
         v-for="entry in upcoming"

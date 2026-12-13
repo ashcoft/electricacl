@@ -15,7 +15,7 @@ import type {
   ScenarioSummary,
 } from './types'
 
-export type ViewKey = 'dashboard' | 'loadlist' | 'cable' | 'cathodic' | 'motors' | 'method'
+export type ViewKey = 'dashboard' | 'loadlist' | 'cable' | 'cathodic' | 'ups' | 'motors' | 'method'
 
 export interface Toast {
   id: number

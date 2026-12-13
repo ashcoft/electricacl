@@ -16,6 +16,10 @@
     "@semantic-release/changelog": "^7.0.0",
     "@semantic-release/exec": "^7.0.0",
     "@semantic-release/git": "^11.0.0",
-    "semantic-release": "^26.0.0"
+    "semantic-release": "^26.0.0",
+    "@semantic-release/npm": "file:tools/stub-semantic-release-npm"
+  },
+  "overrides": {
+    "@semantic-release/npm": "file:tools/stub-semantic-release-npm"
   }
 }

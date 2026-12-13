@@ -1,0 +1,7 @@
+{
+  "name": "@semantic-release/npm",
+  "version": "14.0.0-beta.2",
+  "private": true,
+  "description": "No-op stand-in for @semantic-release/npm. This package is never published to npm, so the real plugin (and the npm CLI it bundles) is not installed.",
+  "main": "index.js"
+}

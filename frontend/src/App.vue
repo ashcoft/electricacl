@@ -9,6 +9,7 @@ import LoadListView from './views/LoadListView.vue'
 import LoginView from './views/LoginView.vue'
 import MethodView from './views/MethodView.vue'
 import MotorTableView from './views/MotorTableView.vue'
+import UpsSizingView from './views/UpsSizingView.vue'
 import ItemDrawer from './components/ItemDrawer.vue'
 import NavRail from './components/NavRail.vue'
 import NewItemDialog from './components/NewItemDialog.vue'
@@ -105,6 +106,7 @@ watch(
           <LoadListView v-else-if="ui.view === 'loadlist'" />
           <CableSizingView v-else-if="ui.view === 'cable'" />
           <CathodicView v-else-if="ui.view === 'cathodic'" />
+          <UpsSizingView v-else-if="ui.view === 'ups'" />
           <MotorTableView v-else-if="ui.view === 'motors'" />
           <MethodView v-else />
         </template>

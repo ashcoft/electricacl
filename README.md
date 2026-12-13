@@ -108,6 +108,22 @@ and anode count. Four sheets are documented one-offs and are not forced into the
 dimensionally inconsistent partial-shell area, a current density that mixes the coating factor into
 the temperature term, and a 50 % wetted-area allowance.
 
+## Companion app — UPS sizing
+
+`ups-sizing/` holds the DC UPS load list and battery sizing workbench, imported from
+[ashcoft/ups-sizing](https://github.com/ashcoft/ups-sizing) with its history preserved. It is a
+self-contained Vue 3 + Vite app built from the EMAS `EMAS-EPCC-EXE-CHRM-66-ELE-CAL-1007` workbook:
+edit a load, allowance or discharge factor and the profile, Kt lookups, section capacity, cell
+selection and report update immediately. It runs on its own and is not yet wired into the main
+interface.
+
+```bash
+cd ups-sizing
+npm install
+npm run dev
+npm run verify   # calculation assertions against the source workbook
+```
+
 ## Quick start
 
 ```bash
@@ -315,6 +331,7 @@ backend/            Rust service (axum)
   data/cathodic_seed.json cathodic items extracted from the SACP workbook
   tests/            workbook verification + HTTP auth tests
 frontend/           Vue 3 + TypeScript + Vite
+ups-sizing/         DC UPS load list and battery sizing workbench (Vue 3 + Vite), imported from ashcoft/ups-sizing
 tools/              extract_seed.py / extract_cable_seed.py / extract_cathodic_seed.py - regenerate the seeds
 docker-compose.yml  app, plus Cap + Valkey under the `captcha` profile
 Dockerfile          multi-stage build, unprivileged runtime

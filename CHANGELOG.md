@@ -1,3 +1,9 @@
+## [1.1.9](https://github.com/ashcoft/electricacl/compare/v1.1.8...v1.1.9) (2026-12-24)
+
+### Bug Fixes
+
+* **clippy:** use then_some for the eager cable-length guard ([95bec9a](https://github.com/ashcoft/electricacl/commit/95bec9a5f410bf63bd5068f4bed3a04eee23df8b))
+
 ## [1.1.8](https://github.com/ashcoft/electricacl/compare/v1.1.7...v1.1.8) (2026-12-12)
 
 ### Bug Fixes

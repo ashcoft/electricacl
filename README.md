@@ -11,6 +11,10 @@ far — **01 load list**, **02 cable sizing** and **03 cathodic protection** —
 source workbooks. Sign-in protected, with an optional self-hosted
 [Cap](https://github.com/tiagozip/cap) CAPTCHA.
 
+Browse it without installing anything: **https://ashcoft.github.io/electricacl/** serves a read-only
+demo of the sample project. The numbers there are produced by the same engine (`tools/demo-snapshot.sh`
+runs it in the Pages job); the page cannot store edits, because GitHub Pages hosts static files only.
+
 The engine reproduces the workbook calculation to the last decimal — continuous, intermittent,
 stand-by and spare loads per operating scenario, motor efficiency and power factor interpolated from
 the motor reference curve, maximum normal running load, peak load and total demand with spare

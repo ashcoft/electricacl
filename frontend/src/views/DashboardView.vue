@@ -5,6 +5,7 @@ import Icon from '../components/Icon.vue'
 import StackedBar from '../components/StackedBar.vue'
 import StatCard from '../components/StatCard.vue'
 import { fmt, fmtPct } from '../lib/format'
+import { demoMode } from '../lib/api'
 import { currentSummary, data, setScenario, ui } from '../store'
 import { DUTY_COLORS, SCENARIOS, scenarioLabel } from '../types'
 
@@ -124,6 +125,7 @@ function reviewWarnings() {
       <div class="spacer" />
       <div class="spread">
         <a
+          v-if="!demoMode"
           class="btn"
           :href="`/api/export/pdf?scenario=${summary.scenario}`"
           download

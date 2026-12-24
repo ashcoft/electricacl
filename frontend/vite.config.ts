@@ -2,6 +2,8 @@ import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 
 export default defineConfig({
+  // GitHub Pages serves the app from /<repository>/, the server from the root.
+  base: process.env.VITE_BASE_PATH || '/',
   plugins: [
     vue({
       template: {

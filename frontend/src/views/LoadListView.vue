@@ -112,6 +112,7 @@ function toggleSort(key: typeof sortKey.value) {
 
 function startEdit(item: ItemView, field: 'absorbed_kw' | 'rated_kw', event: MouseEvent) {
   event.stopPropagation()
+  if (demoMode) return
   editing.id = item.id
   editing.field = field
   editValue.value = String(field === 'absorbed_kw' ? item.absorbed_kw : item.rated_kw)

@@ -11,7 +11,7 @@ argon2 = "0.6"
 axum = { version = "0.8", features = ["macros"] }
 base64 = "0.23"
 hmac = "0.13"
-printpdf = "0.13"
+printpdf = "0.14"
 getrandom = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

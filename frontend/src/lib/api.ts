@@ -35,19 +35,18 @@ const demoAuthStatus: AuthStatus = {
   cap_required: false,
 }
 
+const DEMO_FILES: Record<string, string> = {
+  '/api/state': DEMO_STATE_URL,
+  '/api/cable/state': DEMO_CABLE_URL,
+  '/api/cathodic/state': DEMO_CATHODIC_URL,
+}
+
 async function demoRequest<T>(url: string, method: string): Promise<T> {
   if (method !== 'GET') {
     throw new Error('Read-only demo: clone the repository and run it locally to edit data')
   }
   if (url === '/api/auth/config') return demoAuthStatus as T
-  const file =
-    url === '/api/state'
-      ? DEMO_STATE_URL
-      : url === '/api/cable/state'
-        ? DEMO_CABLE_URL
-        : url === '/api/cathodic/state'
-          ? DEMO_CATHODIC_URL
-          : null
+  const file = DEMO_FILES[url]
   if (!file) throw new Error(`${url} is not available in the demo build`)
   const response = await fetch(file)
   if (!response.ok) {

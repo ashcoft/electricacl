@@ -17,7 +17,46 @@ export function onUnauthorized(handler: () => void) {
   unauthorizedHandler = handler
 }
 
+/**
+ * GitHub Pages builds ship the state captured from the real engine, so the
+ * site is browsable without the Rust server. Nothing can be edited there: the
+ * numbers on screen come from the server that produced the snapshot.
+ */
+export const demoMode = import.meta.env.VITE_DEMO === '1'
+
+const DEMO_STATE_URL = `${import.meta.env.BASE_URL}demo/state.json`
+const DEMO_CABLE_URL = `${import.meta.env.BASE_URL}demo/cable-state.json`
+const DEMO_CATHODIC_URL = `${import.meta.env.BASE_URL}demo/cathodic-state.json`
+
+const demoAuthStatus: AuthStatus = {
+  authenticated: true,
+  user: 'demo',
+  cap_endpoint: null,
+  cap_required: false,
+}
+
+const DEMO_FILES: Record<string, string> = {
+  '/api/state': DEMO_STATE_URL,
+  '/api/cable/state': DEMO_CABLE_URL,
+  '/api/cathodic/state': DEMO_CATHODIC_URL,
+}
+
+async function demoRequest<T>(url: string, method: string): Promise<T> {
+  if (method !== 'GET') {
+    throw new Error('Read-only demo: clone the repository and run it locally to edit data')
+  }
+  if (url === '/api/auth/config') return demoAuthStatus as T
+  const file = DEMO_FILES[url]
+  if (!file) throw new Error(`${url} is not available in the demo build`)
+  const response = await fetch(file)
+  if (!response.ok) {
+    throw new Error(`Demo data is missing (${response.status} ${response.statusText})`)
+  }
+  return (await response.json()) as T
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  if (demoMode) return demoRequest<T>(url, init?.method ?? 'GET')
   const response = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...init,

@@ -12,6 +12,7 @@ import {
   saveItem,
   ui,
 } from '../store'
+import { demoMode } from '../lib/api'
 import { CLASSES, DUTIES, SCENARIOS, dutyLabel, type DutyKey, type ItemView } from '../types'
 
 const editing = reactive<{ id: string; field: 'absorbed_kw' | 'rated_kw' | null }>({
@@ -111,6 +112,7 @@ function toggleSort(key: typeof sortKey.value) {
 
 function startEdit(item: ItemView, field: 'absorbed_kw' | 'rated_kw', event: MouseEvent) {
   event.stopPropagation()
+  if (demoMode) return
   editing.id = item.id
   editing.field = field
   editValue.value = String(field === 'absorbed_kw' ? item.absorbed_kw : item.rated_kw)
@@ -171,7 +173,7 @@ function warningTitle(item: ItemView): string {
       </div>
       <div class="spacer" />
       <div class="spread">
-        <button class="btn" :disabled="ui.busy" @click="confirmReset = true">Restore source data</button>
+        <button v-if="!demoMode" class="btn" :disabled="ui.busy" @click="confirmReset = true">Restore source data</button>
       </div>
     </div>
 

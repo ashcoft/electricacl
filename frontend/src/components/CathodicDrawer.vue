@@ -100,6 +100,8 @@ async function remove() {
   await deleteCathodicItem(id)
   ui.cathodicDrawerId = null
 }
+
+import { demoMode } from '../lib/api'
 </script>
 
 <template>
@@ -418,7 +420,10 @@ async function remove() {
         </fieldset>
       </div>
 
-      <div class="drawer-foot">
+      <div v-if="demoMode" class="drawer-foot small muted">
+        Read-only demo — clone the repository and run it locally to edit.
+      </div>
+      <div v-else class="drawer-foot">
         <button class="btn danger" :disabled="saving" @click="confirmDelete = true">Delete</button>
         <button class="btn" :disabled="saving" @click="duplicate">Duplicate</button>
         <div class="spacer" style="margin-left: auto" />

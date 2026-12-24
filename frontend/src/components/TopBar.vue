@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { data, resetData, setScenario, toast, ui } from '../store'
 import { SCENARIOS } from '../types'
-import { api } from '../lib/api'
+import { api, demoMode } from '../lib/api'
 import Icon from './Icon.vue'
 import { auth, signOut } from '../lib/auth'
 
@@ -59,10 +59,11 @@ async function logout() {
       >
         <Icon name="settings" />
       </button>
-      <a class="btn" :href="api.exportUrl" download title="Export the load list as CSV">
+      <a v-if="!demoMode" class="btn" :href="api.exportUrl" download title="Export the load list as CSV">
         <Icon name="download" :size="14" /> CSV
       </a>
       <a
+        v-if="!demoMode"
         class="btn"
         :href="`${api.pdfUrl}?scenario=${ui.scenario}`"
         download
@@ -70,10 +71,11 @@ async function logout() {
       >
         <Icon name="download" :size="14" /> PDF
       </a>
-      <button class="btn primary" @click="ui.createOpen = true">
+      <button v-if="!demoMode" class="btn primary" @click="ui.createOpen = true">
         <Icon name="plus" :size="14" /> New item
       </button>
       <button
+        v-if="!demoMode"
         class="btn"
         title="Sign out"
         :disabled="signingOut"

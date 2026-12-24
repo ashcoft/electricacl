@@ -5,7 +5,7 @@ import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
 import { blankCableCircuit, cableLabel, coresLabel } from '../lib/cable'
 import { fmt } from '../lib/format'
-import { api } from '../lib/api'
+import { api, demoMode } from '../lib/api'
 import { createCableCircuit, data, resetCableCircuits, ui } from '../store'
 import type { CableRow } from '../types'
 
@@ -60,13 +60,13 @@ async function newCircuit() {
       </div>
       <div class="spacer" />
       <div class="spread">
-        <a class="btn" :href="api.cableCsvUrl" download title="Export the cable schedule as CSV">
+        <a v-if="!demoMode" class="btn" :href="api.cableCsvUrl" download title="Export the cable schedule as CSV">
           <Icon name="download" :size="14" /> CSV
         </a>
-        <button class="btn" :disabled="ui.busy" @click="confirmReset = true">
+        <button v-if="!demoMode" class="btn" :disabled="ui.busy" @click="confirmReset = true">
           Restore source data
         </button>
-        <button class="btn primary" :disabled="ui.busy" @click="newCircuit">
+        <button v-if="!demoMode" class="btn primary" :disabled="ui.busy" @click="newCircuit">
           <Icon name="plus" :size="14" /> New circuit
         </button>
       </div>

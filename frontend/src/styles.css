@@ -226,6 +226,20 @@ textarea {
   flex-direction: column;
 }
 
+.demo-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 9px 18px;
+  font-size: 12.5px;
+  color: var(--copper);
+  background: var(--brand-tint);
+  border-bottom: 1px solid var(--brand-line);
+}
+.demo-banner strong {
+  font-weight: 600;
+}
+
 .topbar {
   position: sticky;
   top: 0;

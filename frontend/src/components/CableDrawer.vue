@@ -80,6 +80,8 @@ async function remove() {
   await deleteCableCircuit(id)
   ui.cableDrawerId = null
 }
+
+import { demoMode } from '../lib/api'
 </script>
 
 <template>
@@ -300,7 +302,10 @@ async function remove() {
         </div>
       </div>
 
-      <div class="drawer-foot">
+      <div v-if="demoMode" class="drawer-foot small muted">
+        Read-only demo — clone the repository and run it locally to edit.
+      </div>
+      <div v-else class="drawer-foot">
         <button class="btn danger" @click="confirmDelete = true">Delete</button>
         <button class="btn" @click="duplicate">Duplicate</button>
         <div class="spacer" style="margin-left: auto" />

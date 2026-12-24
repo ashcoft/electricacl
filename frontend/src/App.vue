@@ -17,6 +17,7 @@ import SettingsDialog from './components/SettingsDialog.vue'
 import Toasts from './components/Toasts.vue'
 import TopBar from './components/TopBar.vue'
 import { auth, refreshAuth } from './lib/auth'
+import { demoMode } from './lib/api'
 import { load, resetData, ui } from './store'
 
 function onKeydown(event: KeyboardEvent) {
@@ -83,6 +84,11 @@ watch(
   <div v-else class="app">
     <NavRail />
     <div class="main">
+      <div v-if="demoMode" class="demo-banner">
+        <strong>Read-only demo.</strong>
+        The numbers come from the Rust engine on the sample project; clone the repository and run it
+        locally to edit.
+      </div>
       <TopBar />
       <main class="content">
         <template v-if="ui.loading">

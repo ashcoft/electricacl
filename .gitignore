@@ -8,3 +8,6 @@ backend/target/
 
 # semantic-release scratch file
 .release-version
+
+# demo data captured by tools/demo-snapshot.sh for the Pages build
+frontend/.demo/

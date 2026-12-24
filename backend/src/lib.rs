@@ -8,5 +8,6 @@ pub mod calc;
 pub mod cathodic;
 pub mod cathodic_store;
 pub mod models;
+pub mod net;
 pub mod report;
 pub mod store;

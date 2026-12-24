@@ -199,7 +199,7 @@ async fn main() -> Result<()> {
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http());
 
-    let address = SocketAddr::from(([0, 0, 0, 0], port));
+    let address = electricacl::net::bind_address(&env_or("BIND_ADDR", "0.0.0.0"), port)?;
     let listener = tokio::net::TcpListener::bind(address)
         .await
         .with_context(|| format!("binding {address}"))?;

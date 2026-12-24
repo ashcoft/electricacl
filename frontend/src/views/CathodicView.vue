@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import ConfirmDialog from '../components/ConfirmDialog.vue'
 import Icon from '../components/Icon.vue'
-import { api } from '../lib/api'
+import { api, demoMode } from '../lib/api'
 import { blankCathodicItem, methodLabel, scopeLabel } from '../lib/cathodic'
 import { fmt } from '../lib/format'
 import { createCathodicItem, data, resetCathodicItems, ui } from '../store'
@@ -51,13 +51,13 @@ async function newItem() {
       </div>
       <div class="spacer" />
       <div class="spread">
-        <a class="btn" :href="api.cathodicCsvUrl" download title="Export the cathodic schedule as CSV">
+        <a v-if="!demoMode" class="btn" :href="api.cathodicCsvUrl" download title="Export the cathodic schedule as CSV">
           <Icon name="download" :size="14" /> CSV
         </a>
-        <button class="btn" :disabled="ui.busy" @click="confirmReset = true">
+        <button v-if="!demoMode" class="btn" :disabled="ui.busy" @click="confirmReset = true">
           Restore source data
         </button>
-        <button class="btn primary" :disabled="ui.busy" @click="newItem">
+        <button v-if="!demoMode" class="btn primary" :disabled="ui.busy" @click="newItem">
           <Icon name="plus" :size="14" /> New item
         </button>
       </div>

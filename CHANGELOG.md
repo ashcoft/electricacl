@@ -1,3 +1,15 @@
+# [1.2.0](https://github.com/ashcoft/electricacl/compare/v1.1.9...v1.2.0) (2026-12-24)
+
+### Bug Fixes
+
+* **pages:** harden the demo capture and stop shipping the snapshot ([2c788a2](https://github.com/ashcoft/electricacl/commit/2c788a23c9b6ebbdfaab2a74406ec093fa8d497c))
+* **pages:** make the demo drawers read-only ([e2292c4](https://github.com/ashcoft/electricacl/commit/e2292c4f4653e8a34a171d31f5e92eae3e04d03c))
+* **pages:** satisfy the SonarCloud gate ([0d99a1a](https://github.com/ashcoft/electricacl/commit/0d99a1a5fa39b855e73eb2f6a5feeebba3d78cd2))
+
+### Features
+
+* **pages:** publish a read-only demo on GitHub Pages ([71f8bbe](https://github.com/ashcoft/electricacl/commit/71f8bbe311e5b596d44aa118f9a433cc2dac6f8a))
+
 ## [1.1.9](https://github.com/ashcoft/electricacl/compare/v1.1.8...v1.1.9) (2026-12-24)
 
 ### Bug Fixes

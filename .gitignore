@@ -10,4 +10,4 @@ backend/target/
 .release-version
 
 # demo data captured by tools/demo-snapshot.sh for the Pages build
-frontend/public/demo/
+frontend/.demo/

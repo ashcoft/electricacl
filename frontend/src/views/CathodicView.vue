@@ -54,10 +54,10 @@ async function newItem() {
         <a v-if="!demoMode" class="btn" :href="api.cathodicCsvUrl" download title="Export the cathodic schedule as CSV">
           <Icon name="download" :size="14" /> CSV
         </a>
-        <button class="btn" :disabled="ui.busy" @click="confirmReset = true">
+        <button v-if="!demoMode" class="btn" :disabled="ui.busy" @click="confirmReset = true">
           Restore source data
         </button>
-        <button class="btn primary" :disabled="ui.busy" @click="newItem">
+        <button v-if="!demoMode" class="btn primary" :disabled="ui.busy" @click="newItem">
           <Icon name="plus" :size="14" /> New item
         </button>
       </div>

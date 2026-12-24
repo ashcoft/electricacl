@@ -71,7 +71,7 @@ async function logout() {
       >
         <Icon name="download" :size="14" /> PDF
       </a>
-      <button class="btn primary" @click="ui.createOpen = true">
+      <button v-if="!demoMode" class="btn primary" @click="ui.createOpen = true">
         <Icon name="plus" :size="14" /> New item
       </button>
       <button

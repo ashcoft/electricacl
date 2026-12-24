@@ -199,7 +199,10 @@ async fn main() -> Result<()> {
         .layer(CompressionLayer::new())
         .layer(TraceLayer::new_for_http());
 
-    let address = SocketAddr::from(([0, 0, 0, 0], port));
+    let bind_addr = env_or("BIND_ADDR", "0.0.0.0");
+    let address: SocketAddr = format!("{bind_addr}:{port}")
+        .parse()
+        .with_context(|| format!("BIND_ADDR must be an IP address, got {bind_addr}"))?;
     let listener = tokio::net::TcpListener::bind(address)
         .await
         .with_context(|| format!("binding {address}"))?;

@@ -367,7 +367,7 @@ pub fn evaluate(circuits: &[CableCircuit], reference: &[CableReference]) -> Vec<
         };
         let max_length_m = circuit.allowable_vd_pct.and_then(|allowable| {
             let denominator = k_drop * iflc / runs * (1.0 / 1000.0) * impedance;
-            (denominator > 0.0).then(|| (allowable / 100.0 * circuit.voltage_v) / denominator)
+            (denominator > 0.0).then_some((allowable / 100.0 * circuit.voltage_v) / denominator)
         });
 
         if circuit.load_kw <= 0.0 {
